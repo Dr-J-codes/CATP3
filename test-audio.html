@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Audio Test</title>
+    <style>
+        body { 
+            background: #0a0a0a; 
+            color: white; 
+            font-family: sans-serif; 
+            padding: 40px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        button { 
+            padding: 12px 24px; 
+            font-size: 16px; 
+            margin: 10px 5px;
+            background: rgba(59,130,246,0.2);
+            border: 1px solid rgba(59,130,246,0.3);
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        button:hover { background: rgba(59,130,246,0.3); }
+        #status { 
+            margin: 20px 0; 
+            padding: 15px; 
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+        }
+        .error { color: #f87171; }
+        .success { color: #4ade80; }
+    </style>
+</head>
+<body>
+    <h1>🎵 Twii Audio Test</h1>
+    <p>Testing backend audio streaming and download</p>
+    
+    <div>
+        <button onclick="testStream()">▶ Test Stream</button>
+        <button onclick="testDownload()">💾 Test Download</button>
+        <button onclick="stopAudio()">⏹ Stop</button>
+    </div>
+    
+    <div id="status">Ready to test...</div>
+    
+    <audio id="audio" controls style="width: 100%; margin-top: 20px;"></audio>
+
+    <script>
+        const audio = document.getElementById('audio');
+        const status = document.getElementById('status');
+        
+        // Test with a known video ID (from search results)
+        const testVideoId = 'TUd8MRGt7e0';
+        
+        function log(msg, isError = false) {
+            console.log(msg);
+            status.innerHTML = `<span class="${isError ? 'error' : 'success'}">${msg}</span>`;
+        }
+        
+        async function testStream() {
+            try {
+                log('🔄 Testing stream endpoint...');
+                const url = `http://localhost:8000/stream/${testVideoId}`;
+                log(`📡 Fetching: ${url}`);
+                
+                const response = await fetch(url);
+                log(`✓ Response: ${response.status} ${response.statusText}`);
+                
+                if (response.redirected) {
+                    log(`✓ Redirected to: ${response.url.substring(0, 100)}...`);
+                }
+                
+                // Set audio source
+                audio.src = url;
+                audio.load();
+                
+                audio.oncanplay = () => {
+                    log('✓ Audio ready! Playing...');
+                    audio.play().catch(e => log(`Play error: ${e.message}`, true));
+                };
+                
+                audio.onerror = (e) => {
+                    log(`❌ Audio error: ${audio.error?.message || 'Unknown error'}`, true);
+                };
+                
+                audio.onplay = () => log('✓ Audio is playing!');
+                audio.onpause = () => log('⏸ Audio paused');
+                
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, true);
+            }
+        }
+        
+        async function testDownload() {
+            try {
+                log('🔄 Testing download endpoint...');
+                const url = `http://localhost:8000/download/${testVideoId}`;
+                log(`📡 Opening: ${url}`);
+                window.open(url, '_blank');
+                log('✓ Download link opened in new tab');
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, true);
+            }
+        }
+        
+        function stopAudio() {
+            audio.pause();
+            audio.src = '';
+            log('⏹ Audio stopped');
+        }
+    </script>
+</body>
+</html>
